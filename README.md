@@ -32,11 +32,11 @@ This Java-based project implements an advanced and real-time CPU scheduling simu
 
 ### 1. Aging vs. Starvation
 * **Question:** How did the aging rule in Priority Scheduling prevent long CPU bursts from starving indefinitely compared to strict static priority?
-* **Answer:** Under strict static priority scheduling, low-priority processes (larger priority integers) can experience indefinite starvation if higher-priority processes continually arrive. The aging rule tracks how long each process waits in the ready queue. Once a process waits for more than $10\text{ ms}$, its priority integer is decremented by $1$ (elevating its priority)[cite: 1]. Over time, this guarantees that even long CPU bursts or low-priority tasks will eventually rise in priority and be scheduled.
+* **Answer:** A continious flow of q0 tasks can constantly deny q1 tasks from being prioritize which leads to starving. This is solved by putting q1 tasks into q0 after a certain timer (aging).
 
 ### 2. MLFQ Sizing & Boosting
 * **Question:** What would happen to CPU-bound processes if the priority boost interval $S$ were increased from $20\text{ ms}$ to $200\text{ ms}$ while interactive jobs continually arrive in $Q_0$?
-* **Answer:** If the boost interval $S$ is increased tenfold to $200\text{ ms}$, CPU-bound processes that get demoted to the low-priority $Q_1$ queue would remain trapped there much longer. Because interactive jobs continually arrive in $Q_0$ (which always takes precedence over $Q_1$), $Q_1$ would starve for extended periods. This would severely degrade the turnaround and waiting times of CPU-bound processes, while interactive jobs would continue to enjoy rapid response times.
+* **Answer:** q1 now has to wait much longer on average to be prioritized over q0. This is bad for the turnaround and waiting times of q1 tasks.
 
 ### 3. Real-Time Schedulability
 * **Question:** Calculate the total utilization $U$ for the periodic task set. Did both RM and EDF meet all deadlines over the $12\text{ ms}$ hyper-period? Explain why using Liu & Layland's utilization bounds[cite: 4].
@@ -46,4 +46,4 @@ This Java-based project implements an advanced and real-time CPU scheduling simu
   * **Deadline Results:** Both RM and EDF successfully met all deadlines over the $12\text{ ms}$ hyper-period (0 deadline misses).
   * **Explanation using Liu & Layland Bounds:** 
     * For EDF, the utilization bound is $U \le 1.00$. Since $0.83 \le 1.00$, EDF guarantees schedulability.
-    * For RM with $n=3$ tasks, Liu & Layland's sufficient bound is $n(2^{1/n} - 1) = 3(2^{1/3} - 1) \approx 0.78$[cite: 4]. Our total utilization ($0.83$) exceeds this $0.78$ threshold. However, the Liu & Layland bound is a *sufficient* condition, not a *necessary* condition. Exceeding it does not mean RM will fail; rather, it means schedulability depends on the specific harmonic relationships and phasing of the task periods. Here, the specific task set properties allowed RM to schedule all instances without missing a deadline.
+    * For RM with $n=3$ tasks, Liu & Layland's sufficient bound is $n(2^{1/n} - 1) = 3(2^{1/3} - 1) \approx 0.78$[cite: 4]. Our total utilization ($0.83$) exceeds this $0.78$ threshold. However, the Liu & Layland bound is a *sufficient* condition, not a *necessary* condition. Exceeding it does not mean RM will fail; rather, it means schedulability depends on the specific harmonic relationships and phasing of the task periods. Here, the tasks lined up in such a way to not miss a deadline.
