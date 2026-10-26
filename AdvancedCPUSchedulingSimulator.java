@@ -15,8 +15,7 @@ public class AdvancedCPUSchedulingSimulator
     private static final double EPSILON = 1e-9;
 
 
-    public static class AdvancedProcess 
-    {
+    public static class AdvancedProcess {
         int id;
         double arrivalTime;
         double serviceTime;
@@ -28,7 +27,7 @@ public class AdvancedCPUSchedulingSimulator
         double completionTime = -1;
         double timeEnteredReadyQueue = -1;
         
-        
+
         int currentQueue = 0;   
         double quantumUsedInQ0 = 0;
 
@@ -39,6 +38,7 @@ public class AdvancedCPUSchedulingSimulator
             this.serviceTime = serviceTime;
             this.remainingServiceTime = serviceTime;
             
+
             Random rand = new Random(id * 1337L);
             this.staticPriority = rand.nextInt(10) + 1;
             this.currentPriority = this.staticPriority;
@@ -52,6 +52,7 @@ public class AdvancedCPUSchedulingSimulator
             return clone;
         }
     }
+
 
     public static class PriorityAgingScheduler 
     {
@@ -141,7 +142,7 @@ public class AdvancedCPUSchedulingSimulator
 
         private void updateAging(double elapsed) 
         {
-            for (AdvancedProcess p : readyQueue) 
+            for (AdvancedProcess p : readyQueue)     
             {
                 // Aging evaluation logic implementation
             }
@@ -167,6 +168,7 @@ public class AdvancedCPUSchedulingSimulator
         }
     }
 
+    
     public static class MLFQScheduler 
     {
         private final List<AdvancedProcess> allProcesses;
@@ -215,7 +217,7 @@ public class AdvancedCPUSchedulingSimulator
                     {
                         nextEventTime = completionTime;
                     }
-                    if (runningProcess.currentQueue == 0)
+                    if (runningProcess.currentQueue == 0) 
                     {
                         double quantumExpiryTime = clock + (Q0_QUANTUM - runningProcess.quantumUsedInQ0);
                         if (quantumExpiryTime < nextEventTime) 
@@ -228,7 +230,7 @@ public class AdvancedCPUSchedulingSimulator
                 if (runningProcess == null && q0.isEmpty() && q1.isEmpty() && !unarrived.isEmpty()) 
                 {
                     clock = nextArrivalTime;
-                }
+                } 
                 else 
                 {
                     double elapsed = nextEventTime - clock;
@@ -279,7 +281,7 @@ public class AdvancedCPUSchedulingSimulator
 
                 if (runningProcess == null) 
                 {
-                    if (!q0.isEmpty()) 
+                    if (!q0.isEmpty())
                     {
                         runningProcess = q0.poll();
                     }
@@ -345,11 +347,10 @@ public class AdvancedCPUSchedulingSimulator
         }
     }
 
-
     public static class RateMonotonicScheduler 
     {
         private final List<PeriodicTask> tasks;
-        private static final double HYPER_PERIOD = 12.0; 
+        private static final double HYPER_PERIOD = 12.0;
 
         public RateMonotonicScheduler(PeriodicTask[] taskSet) 
         {
@@ -407,10 +408,7 @@ public class AdvancedCPUSchedulingSimulator
                     }
                 }
 
-                if (runningTask != highestPriorityTask)
-                {
-                    runningTask = highestPriorityTask;
-                }
+                runningTask = highestPriorityTask;
 
                 double nextStep = clock + 1.0;
                 if (runningTask != null) 
@@ -430,14 +428,92 @@ public class AdvancedCPUSchedulingSimulator
         }
     }
 
+    public static class EarliestDeadlineFirstScheduler 
+    {
+        private final List<PeriodicTask> tasks;
+        private static final double HYPER_PERIOD = 12.0;
+
+        public EarliestDeadlineFirstScheduler(PeriodicTask[] taskSet) 
+        {
+            this.tasks = new ArrayList<>();
+            for (PeriodicTask t : taskSet) 
+            {
+                this.tasks.add(t.copy());
+            }
+        }
+
+        public void runSimulation() 
+        {
+            System.out.println();
+            System.out.println("=== Part 2: Earliest-Deadline-First (EDF) Scheduler Simulation ===");
+            System.out.println("Simulating over Hyper-Period = 12.0 ms[cite: 2]");
+
+            double clock = 0.0;
+            int deadlineMisses = 0;
+
+            for (PeriodicTask t : tasks) 
+            {
+                t.remainingExecutionTime = t.executionTime;
+                t.absoluteDeadline = t.period;
+                t.nextReleaseTime = t.period;
+            }
+
+            PeriodicTask runningTask = null;
+
+            while (clock < HYPER_PERIOD - EPSILON) 
+            {
+                for (PeriodicTask t : tasks) 
+                {
+                    if (Math.abs(clock - (t.nextReleaseTime - t.period)) <= EPSILON && clock > 0) 
+                    {
+                        if (t.remainingExecutionTime > EPSILON) 
+                        {
+                            System.out.printf(Locale.US, "  [!] Deadline Missed by Task %d at t = %.1f ms%n", t.id, clock);
+                            deadlineMisses++;
+                        }
+                        t.remainingExecutionTime = t.executionTime;
+                        t.absoluteDeadline = clock + t.period;
+                        t.nextReleaseTime = clock + t.period;
+                    }
+                }
+
+                PeriodicTask earliestDeadlineTask = null;
+                for (PeriodicTask t : tasks) 
+                {
+                    if (t.remainingExecutionTime > EPSILON) 
+                    {
+                        if (earliestDeadlineTask == null || t.absoluteDeadline < earliestDeadlineTask.absoluteDeadline) 
+                        {
+                            earliestDeadlineTask = t;
+                        }
+                    }
+                }
+
+                runningTask = earliestDeadlineTask;
+
+                double nextStep = clock + 1.0;
+                if (runningTask != null) 
+                {
+                    runningTask.remainingExecutionTime -= 1.0;
+                    if (runningTask.remainingExecutionTime <= EPSILON) 
+                    {
+                        runningTask.remainingExecutionTime = 0;
+                        runningTask = null;
+                    }
+                }
+
+                clock = nextStep;
+            }
+
+            System.out.printf(Locale.US, "EDF Simulation Completed. Total Deadline Misses: %d%n", deadlineMisses);
+        }
+    }
+
     public static class RealTimeTaskSimulatorSetup 
     {
         public static PeriodicTask[] getTaskSet() 
         {
-            return new PeriodicTask[] 
-            {
-                new PeriodicTask(1, 4.0, 1.0), new PeriodicTask(2, 6.0, 2.0), new PeriodicTask(3, 12.0, 3.0)
-            };
+            return new PeriodicTask[] {new PeriodicTask(1, 4.0, 1.0), new PeriodicTask(2, 6.0, 2.0), new PeriodicTask(3, 12.0, 3.0)};
         }
 
         public static double calculateTotalUtilization(PeriodicTask[] tasks) 
@@ -474,7 +550,11 @@ public class AdvancedCPUSchedulingSimulator
         RealTimeTaskSimulatorSetup.printTaskSetupSummary();
         
         PeriodicTask[] taskSet = RealTimeTaskSimulatorSetup.getTaskSet();
+        
         RateMonotonicScheduler rmScheduler = new RateMonotonicScheduler(taskSet);
         rmScheduler.runSimulation();
+
+        EarliestDeadlineFirstScheduler edfScheduler = new EarliestDeadlineFirstScheduler(taskSet);
+        edfScheduler.runSimulation();
     }
 }
