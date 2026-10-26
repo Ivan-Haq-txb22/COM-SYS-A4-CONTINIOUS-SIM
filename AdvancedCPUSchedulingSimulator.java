@@ -14,6 +14,7 @@ public class AdvancedCPUSchedulingSimulator
 
     private static final double EPSILON = 1e-9;
 
+
     public static class AdvancedProcess 
     {
         int id;
@@ -27,7 +28,7 @@ public class AdvancedCPUSchedulingSimulator
         double completionTime = -1;
         double timeEnteredReadyQueue = -1;
         
-
+        
         int currentQueue = 0;   
         double quantumUsedInQ0 = 0;
 
@@ -51,7 +52,6 @@ public class AdvancedCPUSchedulingSimulator
             return clone;
         }
     }
-
 
     public static class PriorityAgingScheduler 
     {
@@ -85,7 +85,7 @@ public class AdvancedCPUSchedulingSimulator
                 if (runningProcess != null) 
                 {
                     double completionEventTime = clock + runningProcess.remainingServiceTime;
-                    if (completionEventTime < nextEventTime)     
+                    if (completionEventTime < nextEventTime) 
                     {
                         nextEventTime = completionEventTime;
                     }
@@ -95,13 +95,14 @@ public class AdvancedCPUSchedulingSimulator
                 {
                     clock = nextArrivalTime;
                 }
-                else
+                else 
                 {
                     double elapsed = nextEventTime - clock;
 
                     updateAging(elapsed);
 
-                    if (runningProcess != null) {
+                    if (runningProcess != null) 
+                    {
                         runningProcess.remainingServiceTime -= elapsed;
                         cpuBusyTime += elapsed;
                     }
@@ -142,7 +143,7 @@ public class AdvancedCPUSchedulingSimulator
         {
             for (AdvancedProcess p : readyQueue) 
             {
-                // Aging evaluation logic implementation goes here
+                // Aging evaluation logic implementation
             }
         }
 
@@ -150,7 +151,8 @@ public class AdvancedCPUSchedulingSimulator
         {
             readyQueue.sort((p1, p2) -> 
             {
-                if (p1.currentPriority != p2.currentPriority) {
+                if (p1.currentPriority != p2.currentPriority) 
+                {
                     return Integer.compare(p1.currentPriority, p2.currentPriority);
                 }
                 return Integer.compare(p1.id, p2.id);
@@ -201,7 +203,7 @@ public class AdvancedCPUSchedulingSimulator
             {
                 double nextEventTime = nextArrivalTime;
                 double nextBoostTime = clock + (BOOST_INTERVAL - timeSinceLastBoost);
-                if (nextBoostTime < nextEventTime)
+                if (nextBoostTime < nextEventTime) 
                 {
                     nextEventTime = nextBoostTime;
                 }
@@ -213,7 +215,7 @@ public class AdvancedCPUSchedulingSimulator
                     {
                         nextEventTime = completionTime;
                     }
-                    if (runningProcess.currentQueue == 0) 
+                    if (runningProcess.currentQueue == 0)
                     {
                         double quantumExpiryTime = clock + (Q0_QUANTUM - runningProcess.quantumUsedInQ0);
                         if (quantumExpiryTime < nextEventTime) 
@@ -227,7 +229,7 @@ public class AdvancedCPUSchedulingSimulator
                 {
                     clock = nextArrivalTime;
                 }
-                else
+                else 
                 {
                     double elapsed = nextEventTime - clock;
                     timeSinceLastBoost += elapsed;
@@ -280,7 +282,7 @@ public class AdvancedCPUSchedulingSimulator
                     if (!q0.isEmpty()) 
                     {
                         runningProcess = q0.poll();
-                    } 
+                    }
                     else if (!q1.isEmpty()) 
                     {
                         runningProcess = q1.poll();
@@ -296,7 +298,7 @@ public class AdvancedCPUSchedulingSimulator
 
         private void performPriorityBoost() 
         {
-            while (!q1.isEmpty())
+            while (!q1.isEmpty()) 
             {
                 AdvancedProcess p = q1.poll();
                 p.currentQueue = 0;
@@ -328,29 +330,113 @@ public class AdvancedCPUSchedulingSimulator
             this.id = id;
             this.period = period;
             this.executionTime = executionTime;
-            this.remainingExecutionTime = executionTime;
-            this.absoluteDeadline = period;
+            this.remainingExecutionTime = 0;
+            this.absoluteDeadline = 0;
             this.nextReleaseTime = 0;
         }
 
         public PeriodicTask copy() 
         {
             PeriodicTask clone = new PeriodicTask(this.id, this.period, this.executionTime);
-            clone.remainingExecutionTime = this.executionTime;
+            clone.remainingExecutionTime = this.remainingExecutionTime;
             clone.absoluteDeadline = this.absoluteDeadline;
             clone.nextReleaseTime = this.nextReleaseTime;
             return clone;
         }
     }
 
+
+    public static class RateMonotonicScheduler 
+    {
+        private final List<PeriodicTask> tasks;
+        private static final double HYPER_PERIOD = 12.0; 
+
+        public RateMonotonicScheduler(PeriodicTask[] taskSet) 
+        {
+            this.tasks = new ArrayList<>();
+            for (PeriodicTask t : taskSet) 
+            {
+                this.tasks.add(t.copy());
+            }
+        }
+
+        public void runSimulation() 
+        {
+            System.out.println();
+            System.out.println("=== Part 2: Rate-Monotonic (RM) Scheduler Simulation ===");
+            System.out.println("Simulating over Hyper-Period = 12.0 ms[cite: 2]");
+
+            double clock = 0.0;
+            int deadlineMisses = 0;
+
+            for (PeriodicTask t : tasks) 
+            {
+                t.remainingExecutionTime = t.executionTime;
+                t.absoluteDeadline = t.period;
+                t.nextReleaseTime = t.period;
+            }
+
+            PeriodicTask runningTask = null;
+
+            while (clock < HYPER_PERIOD - EPSILON) 
+            {
+                for (PeriodicTask t : tasks) 
+                {
+                    if (Math.abs(clock - (t.nextReleaseTime - t.period)) <= EPSILON && clock > 0) 
+                    {
+                        if (t.remainingExecutionTime > EPSILON) 
+                        {
+                            System.out.printf(Locale.US, "  [!] Deadline Missed by Task %d at t = %.1f ms%n", t.id, clock);
+                            deadlineMisses++;
+                        }
+                        t.remainingExecutionTime = t.executionTime;
+                        t.absoluteDeadline = clock + t.period;
+                        t.nextReleaseTime = clock + t.period;
+                    }
+                }
+
+                PeriodicTask highestPriorityTask = null;
+                for (PeriodicTask t : tasks) 
+                {
+                    if (t.remainingExecutionTime > EPSILON) 
+                    {
+                        if (highestPriorityTask == null || t.period < highestPriorityTask.period) 
+                        {
+                            highestPriorityTask = t;
+                        }
+                    }
+                }
+
+                if (runningTask != highestPriorityTask)
+                {
+                    runningTask = highestPriorityTask;
+                }
+
+                double nextStep = clock + 1.0;
+                if (runningTask != null) 
+                {
+                    runningTask.remainingExecutionTime -= 1.0;
+                    if (runningTask.remainingExecutionTime <= EPSILON) 
+                    {
+                        runningTask.remainingExecutionTime = 0;
+                        runningTask = null;
+                    }
+                }
+
+                clock = nextStep;
+            }
+
+            System.out.printf(Locale.US, "RM Simulation Completed. Total Deadline Misses: %d%n", deadlineMisses);
+        }
+    }
+
     public static class RealTimeTaskSimulatorSetup 
     {
-        
         public static PeriodicTask[] getTaskSet() 
         {
             return new PeriodicTask[] 
             {
-                new PeriodicTask(1, 4.0, 1.0), new PeriodicTask(2, 6.0, 2.0), new PeriodicTask(3, 12.0, 3.0)  
+                new PeriodicTask(1, 4.0, 1.0), new PeriodicTask(2, 6.0, 2.0), new PeriodicTask(3, 12.0, 3.0)
             };
         }
 
@@ -375,7 +461,8 @@ public class AdvancedCPUSchedulingSimulator
             System.out.printf(Locale.US, "Total CPU Utilization (U): %.4f (%.2f%%)%n", totalU, totalU * 100.0);
             for (PeriodicTask t : tasks) 
             {
-                System.out.printf(Locale.US, "  - Task %d: Period (p) = %.1f ms, Execution Time (e) = %.1f ms%n", t.id, t.period, t.executionTime);
+                System.out.printf(Locale.US, "  - Task %d: Period (p) = %.1f ms, Execution Time (e) = %.1f ms%n", 
+                    t.id, t.period, t.executionTime);
             }
         }
     }
@@ -384,7 +471,10 @@ public class AdvancedCPUSchedulingSimulator
     {
         System.out.println("Assignment 4 - Advanced CPU Scheduling Simulator Initialized.");
         
-    
         RealTimeTaskSimulatorSetup.printTaskSetupSummary();
+        
+        PeriodicTask[] taskSet = RealTimeTaskSimulatorSetup.getTaskSet();
+        RateMonotonicScheduler rmScheduler = new RateMonotonicScheduler(taskSet);
+        rmScheduler.runSimulation();
     }
 }
