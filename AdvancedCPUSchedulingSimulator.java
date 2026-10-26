@@ -14,8 +14,8 @@ public class AdvancedCPUSchedulingSimulator
 
     private static final double EPSILON = 1e-9;
 
-
-    public static class AdvancedProcess {
+    public static class AdvancedProcess 
+    {
         int id;
         double arrivalTime;
         double serviceTime;
@@ -28,7 +28,6 @@ public class AdvancedCPUSchedulingSimulator
         double timeEnteredReadyQueue = -1;
         double timeInReadyQueue = 0;
         
-
         int currentQueue = 0;   
         double quantumUsedInQ0 = 0;
 
@@ -39,7 +38,6 @@ public class AdvancedCPUSchedulingSimulator
             this.serviceTime = serviceTime;
             this.remainingServiceTime = serviceTime;
             
-
             Random rand = new Random(id * 1337L);
             this.staticPriority = rand.nextInt(10) + 1;
             this.currentPriority = this.staticPriority;
@@ -54,6 +52,27 @@ public class AdvancedCPUSchedulingSimulator
         }
     }
 
+    public static class Metrics 
+    {
+        String name;
+        double completionTime;
+        double averageTurnaround;
+        double averageWaiting;
+        double averageResponse;
+        double cpuUtilization;
+        double maxWaiting;
+
+        Metrics(String name, double completionTime, double averageTurnaround, double averageWaiting, double averageResponse, double cpuUtilization, double maxWaiting) 
+        {
+            this.name = name;
+            this.completionTime = completionTime;
+            this.averageTurnaround = averageTurnaround;
+            this.averageWaiting = averageWaiting;
+            this.averageResponse = averageResponse;
+            this.cpuUtilization = cpuUtilization;
+            this.maxWaiting = maxWaiting;
+        }
+    }
 
     public static class PriorityAgingScheduler 
     {
@@ -61,7 +80,6 @@ public class AdvancedCPUSchedulingSimulator
         private final List<AdvancedProcess> readyQueue = new ArrayList<>();
         private double clock = 0;
         private double cpuBusyTime = 0;
-        private double readyQueueArea = 0;
         private int completedCount = 0;
         private AdvancedProcess runningProcess = null;
 
@@ -74,7 +92,7 @@ public class AdvancedCPUSchedulingSimulator
             }
         }
 
-        public void runSimulation() 
+        public Metrics runSimulation() 
         {
             List<AdvancedProcess> unarrived = new ArrayList<>(allProcesses);
             unarrived.sort(Comparator.comparingDouble(p -> p.arrivalTime));
@@ -97,7 +115,7 @@ public class AdvancedCPUSchedulingSimulator
                 {
                     clock = nextArrivalTime;
                 }
-                else 
+                else
                 {
                     double elapsed = nextEventTime - clock;
 
@@ -109,7 +127,6 @@ public class AdvancedCPUSchedulingSimulator
                         cpuBusyTime += elapsed;
                     }
 
-                    readyQueueArea += readyQueue.size() * elapsed;
                     clock = nextEventTime;
                 }
 
@@ -139,6 +156,8 @@ public class AdvancedCPUSchedulingSimulator
                     }
                 }
             }
+
+            return calculateMetrics("Priority w/ Aging");
         }
 
         private void updateAging(double elapsed) 
@@ -170,15 +189,34 @@ public class AdvancedCPUSchedulingSimulator
             });
         }
 
-        public void printMetrics() 
+        private Metrics calculateMetrics(String name) 
         {
-            System.out.println("=== Policy 1: Non-Preemptive Priority Scheduling with Aging ===");
-            System.out.printf(Locale.US, "Total Completion Time: %.2f ms%n", clock);
-            System.out.printf(Locale.US, "CPU Utilization: %.2f%%%n", (cpuBusyTime / clock) * 100.0);
+            double totalTurnaround = 0;
+            double totalWaiting = 0;
+            double totalResponse = 0;
+            double maxWaiting = 0;
+
+            for (AdvancedProcess p : allProcesses) 
+            {
+                double turnaround = p.completionTime - p.arrivalTime;
+                double waiting = turnaround - p.serviceTime;
+                double response = p.startTime - p.arrivalTime;
+
+                totalTurnaround += turnaround;
+                totalWaiting += waiting;
+                totalResponse += response;
+
+                if (waiting > maxWaiting) 
+                {
+                    maxWaiting = waiting;
+                }
+            }
+
+            int count = allProcesses.size();
+            return new Metrics(name, clock, totalTurnaround / count, totalWaiting / count, totalResponse / count, (cpuBusyTime / clock) * 100.0, maxWaiting);
         }
     }
 
-    
     public static class MLFQScheduler 
     {
         private final List<AdvancedProcess> allProcesses;
@@ -204,7 +242,7 @@ public class AdvancedCPUSchedulingSimulator
             }
         }
 
-        public void runSimulation() 
+        public Metrics runSimulation() 
         {
             List<AdvancedProcess> unarrived = new ArrayList<>(allProcesses);
             unarrived.sort(Comparator.comparingDouble(p -> p.arrivalTime));
@@ -291,7 +329,7 @@ public class AdvancedCPUSchedulingSimulator
 
                 if (runningProcess == null) 
                 {
-                    if (!q0.isEmpty())
+                    if (!q0.isEmpty()) 
                     {
                         runningProcess = q0.poll();
                     }
@@ -306,6 +344,8 @@ public class AdvancedCPUSchedulingSimulator
                     }
                 }
             }
+
+            return calculateMetrics("MLFQ (Boost S=20ms)");
         }
 
         private void performPriorityBoost() 
@@ -319,11 +359,31 @@ public class AdvancedCPUSchedulingSimulator
             }
         }
 
-        public void printMetrics() 
+        private Metrics calculateMetrics(String name) 
         {
-            System.out.println("=== Policy 2: MLFQ with Periodic Boosting (S = 20ms) ===");
-            System.out.printf(Locale.US, "Total Completion Time: %.2f ms%n", clock);
-            System.out.printf(Locale.US, "CPU Utilization: %.2f%%%n", (cpuBusyTime / clock) * 100.0);
+            double totalTurnaround = 0;
+            double totalWaiting = 0;
+            double totalResponse = 0;
+            double maxWaiting = 0;
+
+            for (AdvancedProcess p : allProcesses) 
+            {
+                double turnaround = p.completionTime - p.arrivalTime;
+                double waiting = turnaround - p.serviceTime;
+                double response = p.startTime - p.arrivalTime;
+
+                totalTurnaround += turnaround;
+                totalWaiting += waiting;
+                totalResponse += response;
+
+                if (waiting > maxWaiting) 
+                {
+                    maxWaiting = waiting;
+                }
+            }
+
+            int count = allProcesses.size();
+            return new Metrics(name, clock, totalTurnaround / count, totalWaiting / count, totalResponse / count, (cpuBusyTime / clock) * 100.0, maxWaiting);
         }
     }
 
@@ -357,6 +417,24 @@ public class AdvancedCPUSchedulingSimulator
         }
     }
 
+    public static class RealTimeMetrics 
+    {
+        String policyName;
+        double totalUtilization;
+        String schedulabilityBound;
+        boolean allDeadlinesMet;
+        int totalDeadlineMisses;
+
+        RealTimeMetrics(String policyName, double totalUtilization, String schedulabilityBound, boolean allDeadlinesMet, int totalDeadlineMisses) 
+        {
+            this.policyName = policyName;
+            this.totalUtilization = totalUtilization;
+            this.schedulabilityBound = schedulabilityBound;
+            this.allDeadlinesMet = allDeadlinesMet;
+            this.totalDeadlineMisses = totalDeadlineMisses;
+        }
+    }
+
     public static class RateMonotonicScheduler 
     {
         private final List<PeriodicTask> tasks;
@@ -371,12 +449,8 @@ public class AdvancedCPUSchedulingSimulator
             }
         }
 
-        public void runSimulation() 
+        public RealTimeMetrics runSimulation() 
         {
-            System.out.println();
-            System.out.println("=== Part 2: Rate-Monotonic (RM) Scheduler Simulation ===");
-            System.out.println("Simulating over Hyper-Period = 12.0 ms[cite: 2]");
-
             double clock = 0.0;
             int deadlineMisses = 0;
 
@@ -397,7 +471,6 @@ public class AdvancedCPUSchedulingSimulator
                     {
                         if (t.remainingExecutionTime > EPSILON) 
                         {
-                            System.out.printf(Locale.US, "  [!] Deadline Missed by Task %d at t = %.1f ms%n", t.id, clock);
                             deadlineMisses++;
                         }
                         t.remainingExecutionTime = t.executionTime;
@@ -434,7 +507,8 @@ public class AdvancedCPUSchedulingSimulator
                 clock = nextStep;
             }
 
-            System.out.printf(Locale.US, "RM Simulation Completed. Total Deadline Misses: %d%n", deadlineMisses);
+            double totalU = RealTimeTaskSimulatorSetup.calculateTotalUtilization(tasks.toArray(new PeriodicTask[0]));
+            return new RealTimeMetrics("Rate-Monotonic (RM)", totalU, "U < 0.78", deadlineMisses == 0, deadlineMisses);
         }
     }
 
@@ -452,12 +526,8 @@ public class AdvancedCPUSchedulingSimulator
             }
         }
 
-        public void runSimulation() 
+        public RealTimeMetrics runSimulation() 
         {
-            System.out.println();
-            System.out.println("=== Part 2: Earliest-Deadline-First (EDF) Scheduler Simulation ===");
-            System.out.println("Simulating over Hyper-Period = 12.0 ms[cite: 2]");
-
             double clock = 0.0;
             int deadlineMisses = 0;
 
@@ -478,7 +548,6 @@ public class AdvancedCPUSchedulingSimulator
                     {
                         if (t.remainingExecutionTime > EPSILON) 
                         {
-                            System.out.printf(Locale.US, "  [!] Deadline Missed by Task %d at t = %.1f ms%n", t.id, clock);
                             deadlineMisses++;
                         }
                         t.remainingExecutionTime = t.executionTime;
@@ -515,7 +584,8 @@ public class AdvancedCPUSchedulingSimulator
                 clock = nextStep;
             }
 
-            System.out.printf(Locale.US, "EDF Simulation Completed. Total Deadline Misses: %d%n", deadlineMisses);
+            double totalU = RealTimeTaskSimulatorSetup.calculateTotalUtilization(tasks.toArray(new PeriodicTask[0]));
+            return new RealTimeMetrics("Earliest-Deadline-First (EDF)", totalU, "U < 1.00", deadlineMisses == 0, deadlineMisses);
         }
     }
 
@@ -535,36 +605,95 @@ public class AdvancedCPUSchedulingSimulator
             }
             return totalU;
         }
+    }
 
-        public static void printTaskSetupSummary() 
+    public static AdvancedProcess[] loadProcesses(Path path) throws IOException 
+    {
+        List<String> lines = Files.readAllLines(path);
+        List<AdvancedProcess> processes = new ArrayList<>();
+
+        for (String line : lines) 
         {
-            PeriodicTask[] tasks = getTaskSet();
-            double totalU = calculateTotalUtilization(tasks);
+            line = line.trim();
 
-            System.out.println();
-            System.out.println("=== Part 2: Real-Time Periodic Task Setup ===");
-            System.out.println("Hyper-Period (LCM): 12.0 ms[cite: 2]");
-            System.out.printf(Locale.US, "Total CPU Utilization (U): %.4f (%.2f%%)%n", totalU, totalU * 100.0);
-            for (PeriodicTask t : tasks) 
+            if (line.isEmpty() || line.toLowerCase(Locale.ROOT).contains("process_id")) 
             {
-                System.out.printf(Locale.US, "  - Task %d: Period (p) = %.1f ms, Execution Time (e) = %.1f ms%n", 
-                    t.id, t.period, t.executionTime);
+                continue;
             }
+
+            String[] fields = line.split("\\|");
+
+            if (fields.length < 3) 
+            {
+                continue;
+            }
+
+            int id = Integer.parseInt(fields[0].trim());
+            double arrivalTime = Double.parseDouble(fields[1].trim());
+            double serviceTime = Double.parseDouble(fields[2].trim());
+
+            processes.add(new AdvancedProcess(id, arrivalTime, serviceTime));
         }
+
+        processes.sort(Comparator.comparingDouble((AdvancedProcess p) -> p.arrivalTime).thenComparingInt(p -> p.id));
+        return processes.toArray(new AdvancedProcess[0]);
+    }
+
+    
+    public static void printPart1SummaryTable(Metrics p1, Metrics p2) 
+    {
+        System.out.println();
+        System.out.println("Part 1: Advanced Schedulers Summary (1,000 Processes)");
+        System.out.println("Metric,Priority w/ Aging,MLFQ (Boost S=20ms)");
+        System.out.printf(Locale.US, "Total Completion Time (ms),%.2f,%.2f%n", p1.completionTime, p2.completionTime);
+        System.out.printf(Locale.US, "Average Turnaround Time (ms),%.2f,%.2f%n", p1.averageTurnaround, p2.averageTurnaround);
+        System.out.printf(Locale.US, "Average Waiting Time (ms),%.2f,%.2f%n", p1.averageWaiting, p2.averageWaiting);
+        System.out.printf(Locale.US, "Average Response Time (ms),%.2f,%.2f%n", p1.averageResponse, p2.averageResponse);
+        System.out.printf(Locale.US, "Overall CPU Utilization (%%),%.2f,%.2f%n", p1.cpuUtilization, p2.cpuUtilization);
+        System.out.printf(Locale.US, "Maximum Waiting Time (ms),%.2f,%.2f%n", p1.maxWaiting, p2.maxWaiting);
+    }
+
+    public static void printPart2SummaryTable(RealTimeMetrics rm, RealTimeMetrics edf) 
+    {
+        System.out.println();
+        System.out.println("Part 2: Real-Time Schedulers Summary (Hyper-Period = 12 ms)");
+        System.out.println("Metric,Rate-Monotonic (RM),Earliest-Deadline-First (EDF)");
+        System.out.printf(Locale.US, "Total Utilization (U = \\sum \\frac{e_i}{p_i}),%.2f,%.2f%n", rm.totalUtilization, edf.totalUtilization);
+        System.out.printf(Locale.US, "Theoretical Schedulability Bound,\"%s, n(2^{1/n}-1)\",%s%n", rm.schedulabilityBound, edf.schedulabilityBound);
+        System.out.println("All Deadlines Met? (Yes/No)," + (rm.allDeadlinesMet ? "Yes" : "No") + "," + (edf.allDeadlinesMet ? "Yes" : "No"));
+        System.out.println("Total Deadline Misses," + rm.totalDeadlineMisses + "," + edf.totalDeadlineMisses);
     }
 
     public static void main(String[] args) 
     {
-        System.out.println("Assignment 4 - Advanced CPU Scheduling Simulator Initialized.");
-        
-        RealTimeTaskSimulatorSetup.printTaskSetupSummary();
-        
-        PeriodicTask[] taskSet = RealTimeTaskSimulatorSetup.getTaskSet();
-        
-        RateMonotonicScheduler rmScheduler = new RateMonotonicScheduler(taskSet);
-        rmScheduler.runSimulation();
+        Path inputPath = args.length > 0 ? Path.of(args[0]) : Path.of("processes.dat");
 
-        EarliestDeadlineFirstScheduler edfScheduler = new EarliestDeadlineFirstScheduler(taskSet);
-        edfScheduler.runSimulation();
+        try 
+        {
+            AdvancedProcess[] workload = loadProcesses(inputPath);
+            
+            PriorityAgingScheduler priorityScheduler = new PriorityAgingScheduler(workload);
+            Metrics priorityMetrics = priorityScheduler.runSimulation();
+
+            MLFQScheduler mlfqScheduler = new MLFQScheduler(workload);
+            Metrics mlfqMetrics = mlfqScheduler.runSimulation();
+
+            printPart1SummaryTable(priorityMetrics, mlfqMetrics);
+
+            PeriodicTask[] taskSet = RealTimeTaskSimulatorSetup.getTaskSet();
+            
+            RateMonotonicScheduler rmScheduler = new RateMonotonicScheduler(taskSet);
+            RealTimeMetrics rmMetrics = rmScheduler.runSimulation();
+
+            EarliestDeadlineFirstScheduler edfScheduler = new EarliestDeadlineFirstScheduler(taskSet);
+            RealTimeMetrics edfMetrics = edfScheduler.runSimulation();
+
+            printPart2SummaryTable(rmMetrics, edfMetrics);
+
+        }
+        catch (IOException e) 
+        {
+            System.err.println("Error reading workload file: " + e.getMessage());
+        }
     }
 }
