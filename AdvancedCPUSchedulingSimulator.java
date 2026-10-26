@@ -26,6 +26,7 @@ public class AdvancedCPUSchedulingSimulator
         double startTime = -1;
         double completionTime = -1;
         double timeEnteredReadyQueue = -1;
+        double timeInReadyQueue = 0;
         
 
         int currentQueue = 0;   
@@ -142,9 +143,18 @@ public class AdvancedCPUSchedulingSimulator
 
         private void updateAging(double elapsed) 
         {
-            for (AdvancedProcess p : readyQueue)     
+            for (AdvancedProcess p : readyQueue) 
             {
-                // Aging evaluation logic implementation
+                p.timeInReadyQueue += elapsed;
+                
+                while (p.timeInReadyQueue > 10.0 + EPSILON) 
+                {
+                    p.timeInReadyQueue -= 10.0; 
+                    if (p.currentPriority > 1) 
+                    {
+                        p.currentPriority--; 
+                    }
+                }
             }
         }
 
