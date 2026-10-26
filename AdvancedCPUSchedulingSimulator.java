@@ -643,25 +643,29 @@ public class AdvancedCPUSchedulingSimulator
     public static void printPart1SummaryTable(Metrics p1, Metrics p2) 
     {
         System.out.println();
-        System.out.println("Part 1: Advanced Schedulers Summary (1,000 Processes)");
-        System.out.println("Metric,Priority w/ Aging,MLFQ (Boost S=20ms)");
-        System.out.printf(Locale.US, "Total Completion Time (ms),%.2f,%.2f%n", p1.completionTime, p2.completionTime);
-        System.out.printf(Locale.US, "Average Turnaround Time (ms),%.2f,%.2f%n", p1.averageTurnaround, p2.averageTurnaround);
-        System.out.printf(Locale.US, "Average Waiting Time (ms),%.2f,%.2f%n", p1.averageWaiting, p2.averageWaiting);
-        System.out.printf(Locale.US, "Average Response Time (ms),%.2f,%.2f%n", p1.averageResponse, p2.averageResponse);
-        System.out.printf(Locale.US, "Overall CPU Utilization (%%),%.2f,%.2f%n", p1.cpuUtilization, p2.cpuUtilization);
-        System.out.printf(Locale.US, "Maximum Waiting Time (ms),%.2f,%.2f%n", p1.maxWaiting, p2.maxWaiting);
+        System.out.println("### Part 1: Advanced Schedulers Summary (1,000 Processes)");
+        System.out.println();
+        System.out.println("| Metric | Priority w/ Aging | MLFQ (Boost S=20ms) |");
+        System.out.println("| :--- | ---: | ---: |");
+        System.out.printf(Locale.US, "| Total Completion Time (ms) | %.2f | %.2f |%n", p1.completionTime, p2.completionTime);
+        System.out.printf(Locale.US, "| Average Turnaround Time (ms) | %.2f | %.2f |%n", p1.averageTurnaround, p2.averageTurnaround);
+        System.out.printf(Locale.US, "| Average Waiting Time (ms) | %.2f | %.2f |%n", p1.averageWaiting, p2.averageWaiting);
+        System.out.printf(Locale.US, "| Average Response Time (ms) | %.2f | %.2f |%n", p1.averageResponse, p2.averageResponse);
+        System.out.printf(Locale.US, "| Overall CPU Utilization (%%) | %.2f | %.2f |%n", p1.cpuUtilization, p2.cpuUtilization);
+        System.out.printf(Locale.US, "| Maximum Waiting Time (ms) | %.2f | %.2f |%n", p1.maxWaiting, p2.maxWaiting);
     }
 
     public static void printPart2SummaryTable(RealTimeMetrics rm, RealTimeMetrics edf) 
     {
         System.out.println();
-        System.out.println("Part 2: Real-Time Schedulers Summary (Hyper-Period = 12 ms)");
-        System.out.println("Metric,Rate-Monotonic (RM),Earliest-Deadline-First (EDF)");
-        System.out.printf(Locale.US, "Total Utilization (U = \\sum \\frac{e_i}{p_i}),%.2f,%.2f%n", rm.totalUtilization, edf.totalUtilization);
-        System.out.printf(Locale.US, "Theoretical Schedulability Bound,\"%s, n(2^{1/n}-1)\",%s%n", rm.schedulabilityBound, edf.schedulabilityBound);
-        System.out.println("All Deadlines Met? (Yes/No)," + (rm.allDeadlinesMet ? "Yes" : "No") + "," + (edf.allDeadlinesMet ? "Yes" : "No"));
-        System.out.println("Total Deadline Misses," + rm.totalDeadlineMisses + "," + edf.totalDeadlineMisses);
+        System.out.println("### Part 2: Real-Time Schedulers Summary (Hyper-Period = 12 ms)[cite: 4]");
+        System.out.println();
+        System.out.println("| Metric | Rate-Monotonic (RM) | Earliest-Deadline-First (EDF) |");
+        System.out.println("| :--- | ---: | ---: |");
+        System.out.printf(Locale.US, "| Total Utilization ($U = \\sum \\frac{e_i}{p_i}$) | %.2f | %.2f |%n", rm.totalUtilization, edf.totalUtilization);
+        System.out.printf(Locale.US, "| Theoretical Schedulability Bound | %s, n(2^{1/n}-1) | %s |%n", rm.schedulabilityBound, edf.schedulabilityBound);
+        System.out.println("| All Deadlines Met? (Yes/No) | " + (rm.allDeadlinesMet ? "Yes" : "No") + " | " + (edf.allDeadlinesMet ? "Yes" : "No") + " |");
+        System.out.println("| Total Deadline Misses | " + rm.totalDeadlineMisses + " | " + edf.totalDeadlineMisses + " |");
     }
 
     public static void main(String[] args) 
